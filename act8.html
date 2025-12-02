@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Campus Voice — Online Magazine</title>
+
+  <!-- Minimal CSS (kept tiny — focus on HTML structure) -->
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Arial;margin:16px}
+    header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+    nav a{margin-left:8px}
+    main{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+    .content{flex:1;min-width:280px}
+    .sidebar{max-width:340px}
+    .card{border:1px solid #ddd;padding:10px;margin-bottom:10px}
+    .featured{border:2px solid #bbb;padding:12px;margin-bottom:12px}
+    .topics{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+    .topic-btn{padding:6px;border:1px solid #ccc;cursor:pointer}
+    .article-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+    .article{border:1px solid #eee;padding:8px}
+    form input,form textarea,form select,button{width:100%;padding:6px;margin-top:6px}
+    label{display:block;margin-top:8px}
+    small{color:#666}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Campus Voice</h1>
+    <nav>
+      <a href="#home">Home</a>
+      <a href="#featured">Featured</a>
+      <a href="#topics">Topics</a>
+      <a href="#subscribe">Subscribe</a>
+    </nav>
+  </header>
+
+  <p>Online Magazine. Click a topic to filter articles; subscribe to receive updates (local demo).</p>
+
+  <main>
+    <!-- MAIN CONTENT -->
+    <section class="content" id="home">
+      <!-- Featured Articles -->
+      <section id="featured" class="featured">
+        <h2>Featured</h2>
+        <article class="card">
+          <h3 id="feat-title">How AI is Changing Campus Labs</h3>
+          <p><small>By Ayansh Yadav • Technology • Nov 2025</small></p>
+          <p id="feat-excerpt">AI tools are transforming experiments and learning workflows on campus — from data analysis to automated labs.</p>
+          <p><strong>Tags:</strong> <span class="tag">AI</span> <span class="tag">Research</span></p>
+          <button id="read-featured">Read More</button>
+        </article>
+      </section>
+
+      <!-- Topic Filters -->
+      <section id="topics">
+        <h2>Topics</h2>
+        <div class="topics" id="topic-buttons">
+          <button class="topic-btn" data-topic="">All</button>
+          <button class="topic-btn" data-topic="Technology">Technology</button>
+          <button class="topic-btn" data-topic="Health">Health</button>
+          <button class="topic-btn" data-topic="Culture">Culture</button>
+          <button class="topic-btn" data-topic="Opinion">Opinion</button>
+          <button class="topic-btn" data-topic="Science">Science</button>
+        </div>
+      </section>
+
+      <!-- Article Grid -->
+      <section>
+        <h2>Latest Articles</h2>
+        <div class="article-list" id="articles"></div>
+      </section>
+
+      <!-- Article viewer (simple modal-like area) -->
+      <section id="reader" style="margin-top:12px"></section>
+    </section>
+
+    <!-- SIDEBAR: subscribe + categories + tags -->
+    <aside class="sidebar">
+      <div class="card" id="subscribe">
+        <h3>Subscribe</h3>
+        <p>Get weekly highlights by email (demo — stored locally).</p>
+        <form id="subscribe-form">
+          <label>Email
+            <input type="email" name="email" placeholder="you@example.com" required>
+          </label>
+          <label>Interest
+            <select name="interest">
+              <option value="">All Topics</option>
+              <option>Technology</option>
+              <option>Health</option>
+              <option>Culture</option>
+            </select>
+          </label>
+          <button type="submit">Subscribe</button>
+        </form>
+        <div id="sub-result" style="margin-top:8px;font-size:90%"></div>
+      </div>
+
+      <div class="card">
+        <h3>Sections</h3>
+        <ul>
+          <li><a href="#topics">Technology</a></li>
+          <li><a href="#topics">Health</a></li>
+          <li><a href="#topics">Culture</a></li>
+          <li><a href="#topics">Opinion</a></li>
+          <li><a href="#topics">Science</a></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Featured Tags</h3>
+        <p><small>AI • Campus • Wellness • Startup • Review</small></p>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Tiny JS for demo behaviors (all client-side, beginner-friendly) -->
+  <script>
+    // Sample articles (beginner-friendly data)
+    const SAMPLE_ARTICLES = [
+      {id:1, title:'How AI is Changing Campus Labs', topic:'Technology', excerpt:'AI tools are transforming experiments and learning workflows.', content:'Full article content about AI in campus labs...'},
+      {id:2, title:'Healthy Study Habits', topic:'Health', excerpt:'Tips for sleep and nutrition during exam season.', content:'Full article content about healthy study habits...'},
+      {id:3, title:'Street Art on Campus', topic:'Culture', excerpt:'A look at student murals and their stories.', content:'Full article content about campus street art...'},
+      {id:4, title:'Climate Research Update', topic:'Science', excerpt:'Recent student-led climate experiments and results.', content:'Full article content about climate research...'},
+      {id:5, title:'How Startups Grow from Dorm Rooms', topic:'Technology', excerpt:'Student founders share their early lessons.', content:'Full article content about startups...'},
+      {id:6, title:'Opinion: The Value of Free Workshops', topic:'Opinion', excerpt:'Why colleges should support free skill workshops.', content:'Full opinion piece on workshops...'}
+    ];
+
+    const ARTICLES_KEY = 'campus_voice_articles_v1';
+    const SUBS_KEY = 'campus_voice_subs_v1';
+
+    function loadArticles(){ return JSON.parse(localStorage.getItem(ARTICLES_KEY)) || SAMPLE_ARTICLES.slice(); }
+    function saveArticles(a){ localStorage.setItem(ARTICLES_KEY, JSON.stringify(a)); renderArticles(); }
+
+    // render article cards
+    function renderArticles(topicFilter = '') {
+      const container = document.getElementById('articles');
+      const articles = loadArticles().filter(a => !topicFilter || a.topic === topicFilter);
+      container.innerHTML = articles.map(a =>
+        `<article class="article"><h4>${escapeHtml(a.title)}</h4><small>${escapeHtml(a.topic)}</small><p>${escapeHtml(a.excerpt)}</p><button data-id="${a.id}" class="open-article">Read</button></article>`
+      ).join('') || '<p>No articles found for this topic.</p>';
+
+      // attach open handlers
+      document.querySelectorAll('.open-article').forEach(btn =>
+        btn.addEventListener('click', () => openArticle(Number(btn.dataset.id)))
+      );
+    }
+
+    // open article in reader area
+    function openArticle(id){
+      const art = loadArticles().find(x=>x.id===id);
+      if(!art) return;
+      const reader = document.getElementById('reader');
+      reader.innerHTML = `<article class="card"><h3>${escapeHtml(art.title)}</h3><small>${escapeHtml(art.topic)}</small><p>${escapeHtml(art.content)}</p>
+        <h4>Comments</h4>
+        <div id="comments-${id}"><em>No comments yet.</em></div>
+        <form data-id="${id}" class="comment-form" style="margin-top:8px">
+          <label>Name <input name="name" placeholder="Your name" required></label>
+          <label>Comment <textarea name="text" rows="2" placeholder="Write a comment..." required></textarea></label>
+          <button type="submit">Post Comment</button>
+        </form>
+      </article>`;
+
+      // comments storage (simple)
+      const COMMENTS_KEY = 'campus_voice_comments_v1';
+      function loadComments(){ return JSON.parse(localStorage.getItem(COMMENTS_KEY) || '{}'); }
+      function saveComments(c){ localStorage.setItem(COMMENTS_KEY, JSON.stringify(c)); }
+
+      function renderComments(){
+        const comments = loadComments()[id] || [];
+        const el = document.getElementById('comments-'+id);
+        if(!comments.length) el.innerHTML = '<em>No comments yet.</em>';
+        else el.innerHTML = comments.map(c=>`<div style="border-top:1px dashed #ddd;padding-top:6px"><strong>${escapeHtml(c.name)}</strong> <small>${new Date(c.date).toLocaleString()}</small><p>${escapeHtml(c.text)}</p></div>`).join('');
+      }
+      renderComments();
+
+      // attach comment submit
+      document.querySelector('.comment-form').addEventListener('submit', function(e){
+        e.preventDefault();
+        const f = e.target;
+        const name = f.name.value.trim(), text = f.text.value.trim();
+        if(!name || !text) return;
+        const comments = loadComments();
+        comments[id] = comments[id] || [];
+        comments[id].push({name,text,date:new Date().toISOString()});
+        saveComments(comments);
+        f.reset();
+        renderComments();
+      });
+
+      // scroll to reader
+      location.hash = '#reader';
+    }
+
+    // topic filter buttons
+    document.querySelectorAll('.topic-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        const topic = b.dataset.topic || '';
+        renderArticles(topic);
+      });
+    });
+
+    // subscribe form: store locally & show demo confirmation
+    document.getElementById('subscribe-form').addEventListener('submit', function(e){
+      e.preventDefault();
+      const f = e.target;
+      const email = f.email.value.trim();
+      const interest = f.interest.value;
+      if(!email) return;
+      const subs = JSON.parse(localStorage.getItem(SUBS_KEY) || '[]');
+      subs.push({email,interest,date:new Date().toISOString()});
+      localStorage.setItem(SUBS_KEY, JSON.stringify(subs));
+      document.getElementById('sub-result').innerHTML = '<strong>Subscribed!</strong><p>Thanks — we saved your email for demo updates.</p>';
+      f.reset();
+    });
+
+    // small helper to escape html
+    function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    // initial render
+    renderArticles();
+
+    // sample: make featured button open the first article
+    document.getElementById('read-featured').addEventListener('click', ()=> openArticle(1));
+  </script>
+</body>
+</html>
